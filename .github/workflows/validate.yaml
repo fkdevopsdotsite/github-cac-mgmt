@@ -1,0 +1,45 @@
+name: validate
+
+on:
+  pull_request:
+    paths:
+      - repos.yaml
+      - scripts/**
+      - .github/workflows/**
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Validate repos.yaml
+        run: python scripts/repos_config.py repos.yaml
+
+      - name: Render Vault policy fragments (preview)
+        run: |
+          python scripts/generate_vault_policies.py --output-dir ./preview/vault-policies/apps
+          echo "## Generated Vault policy fragments" >> "$GITHUB_STEP_SUMMARY"
+          for f in preview/vault-policies/apps/*.yaml; do
+            {
+              echo "<details><summary>$(basename "$f")</summary>"
+              echo
+              echo '```yaml'
+              cat "$f"
+              echo '```'
+              echo '</details>'
+            } >> "$GITHUB_STEP_SUMMARY"
+          done
+
+      - name: Run unit tests
+        run: python -m pytest -q

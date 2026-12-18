@@ -1,0 +1,50 @@
+# Source of truth for application repositories in the fkdevopsdotsite organization.
+#
+# Every entry below results in:
+#   1. GitHub repository  fkdevopsdotsite/DEV_<name>  (created/updated idempotently)
+#   2. Vault policy fragment  iam-keycloak-gitops/vault-policies/apps/<name>.yaml
+#      granting read-only access to  secret/data/apps/<name>/<env>/*  per environment.
+#
+# Fields:
+#   name        (required) lowercase, [a-z0-9-], max 40 chars. Repo becomes DEV_<name>.
+#   description (required)
+#   language    (required) one of: nodejs | go | java | rust
+#   team        (required) key from `teams.dev_teams`; GitHub team dev-team-<team> gets "push".
+#   visibility  (optional) private | internal | public   (default: private)
+#   topics      (optional) extra GitHub topics
+#   environments (optional) subset/ordering of [dev, test, prod]   (default: all three)
+#
+# Teams (GitHub org teams, reconciled before repositories):
+#   teams.platform_admins.members   GitHub logins with admin on every DEV_* repo and Vault platform access
+#   teams.dev_teams.<key>           becomes team dev-team-<key>; members get "push" on their apps' repos
+#   Membership is authoritative: logins removed here are removed from the team.
+#   Members must already be organization members (invitations are not sent automatically).
+
+teams:
+  platform_admins:
+    description: Platform administrators – full access to platform secrets and all DEV_* repositories
+    members: [kalous78]
+  dev_teams:
+    alpha:
+      description: Team Alpha – Node.js services
+      members: [kalous78]
+    beta:
+      description: Team Beta – Go services
+      members: []
+
+defaults:
+  visibility: private
+  environments: [dev, test, prod]
+  topics: [idp, kubevela, kargo]
+
+apps:
+  - name: hello-node
+    description: Sample Node.js service scaffolded by Backstage
+    language: nodejs
+    team: alpha
+
+  - name: inventory-api
+    description: Go inventory REST API with Valkey cache
+    language: go
+    team: beta
+    topics: [valkey]
